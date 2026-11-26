@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+# Basic Virtual Lab Environment Check (Read-only diagnostic script)
+
+set -u
+
+echo "=== Virtual Lab Environment Check ==="
+echo "Hostname: $(hostname)"
+echo "OS / Kernel: $(uname -srmo)"
+echo "Current User: $(whoami)"
+echo "Date & Time: $(date)"
+
+echo ""
+echo "--- Network Interfaces & IP Addresses ---"
+if command -v ip >/dev/null 2>&1; then
+    ip -brief addr show
+else
+    hostname -I 2>/dev/null || ifconfig 2>/dev/null || echo "Network tool not found"
+fi
+
+echo ""
+echo "--- Virtualization Detection ---"
+if command -v systemd-detect-virt >/dev/null 2>&1; then
+    echo "Detected Hypervisor: $(systemd-detect-virt)"
+else
+    echo "systemd-detect-virt not available"
+fi
+
+echo ""
+echo "--- Basic Reachability Check (ICMP / Gateway) ---"
+if command -v ip >/dev/null 2>&1; then
+    GATEWAY=$(ip route show default 2>/dev/null | awk '/default/ {print $3; exit}')
+    if [ -n "${GATEWAY:-}" ]; then
+        echo "Default Gateway: $GATEWAY"
+        ping -c 1 -W 2 "$GATEWAY" >/dev/null 2>&1 && echo "Gateway ping: OK" || echo "Gateway ping: No response"
+    else
+        echo "No default gateway configured"
+    fi
+fi
+
+echo "=== Check Complete ==="
